@@ -12,7 +12,7 @@ def scan():
     start=now()
     result={"started":start.isoformat(),"source":"AKShare / Eastmoney","status":"error","signals":[],"errors":[],"universe":0,"checked":0,"eligible":0,"minute_checked":0,"complete":False}
     try:
-        cal=ak.tool_trade_date_hist_sina()
+        cal=ak.calendar_trade_date_hist_sina()
         days=sorted(pd.to_datetime(cal["trade_date"]).dt.date.unique())
         if start.date() not in days:
             result["status"]="non_trading_day";return result
