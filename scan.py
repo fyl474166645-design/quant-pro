@@ -1,4 +1,4 @@
-import json, os, time as clock
+import json, os, time as clock, math, re
 from datetime import datetime, timedelta, time
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -10,7 +10,7 @@ TZ=ZoneInfo("Asia/Shanghai")
 def now(): return datetime.now(TZ).replace(tzinfo=None)
 def scan():
     start=now()
-    result={"started":start.isoformat(),"source":"AKShare / Eastmoney","status":"error","signals":[],"errors":[],"universe":0,"checked":0,"eligible":0,"minute_checked":0,"complete":False}
+    result={"started":start.isoformat(),"source":"AKShare / Sina","status":"error","signals":[],"errors":[],"universe":0,"checked":0,"eligible":0,"minute_checked":0,"complete":False}
     try:
         cal=ak.calendar_trade_date_hist_sina()
         days=sorted(pd.to_datetime(cal["trade_date"]).dt.date.unique())
@@ -22,7 +22,10 @@ def scan():
         if cutoff.time() not in [time(14,30),time(14,40),time(14,50)]:
             result["status"]="outside_window";return result
         result["cutoff"]=cutoff.isoformat()
-        quotes=ak.stock_zh_a_spot_em()
+        result["snapshot_timestamp_verified"]=False
+        quotes=ak.stock_zh_a_spot_sina()
+        if quotes.empty or not {"代码","名称","涨跌幅","昨收"}.issubset(quotes.columns):
+            raise ValueError("invalid snapshot schema")
         result["universe"]=len(quotes)
         pool=quotes[pd.to_numeric(quotes["涨跌幅"],errors="coerce")>0].copy()
         pool=pool.sort_values("代码")
@@ -31,26 +34,35 @@ def scan():
         for _,q in pool.head(limit).iterrows():
             if now()>=cutoff+timedelta(minutes=10):
                 result["errors"].append("scan window expired");break
-            code=str(q["代码"]).zfill(6)
+            symbol=str(q["代码"]).lower().strip()
+            code=symbol[-6:]
             result["checked"]+=1
             try:
-                daily=ak.stock_zh_a_hist(symbol=code,period="daily",start_date=prev2.strftime("%Y%m%d"),end_date=prev.strftime("%Y%m%d"),adjust="qfq")
+                if not re.fullmatch(r"(sh|sz|bj)\d{6}",symbol):
+                    raise ValueError("unsupported symbol: "+symbol)
+                daily=ak.stock_zh_a_hist_sina(symbol=symbol,start_date=prev2.strftime("%Y%m%d"),end_date=prev.strftime("%Y%m%d"),adjust="qfq").rename(columns={"date":"日期","close":"收盘"})
                 daily=daily.sort_values("日期")
                 if list(pd.to_datetime(daily["日期"]).dt.date)!=[prev2,prev]:
                     raise ValueError("daily history missing")
-                yesterday=float(daily["涨跌幅"].iloc[-1])
+                p0,p1=map(float,daily["收盘"])
+                if not all(math.isfinite(x) and x>0 for x in (p0,p1)):
+                    raise ValueError("invalid daily close")
+                yesterday=(p1/p0-1)*100
                 if yesterday>=0: continue
-                bars=ak.stock_zh_a_hist_min_em(symbol=code,start_date=str(start.date())+" 09:30:00",end_date=cutoff.strftime("%Y-%m-%d %H:%M:%S"),period="5",adjust="")
+                bars=ak.stock_zh_a_hist_min_sina(symbol=symbol,period="5",adjust="").rename(columns={"day":"时间","close":"收盘"})
+                bars=bars[pd.to_datetime(bars["时间"]).dt.date==start.date()]
                 s=signal(bars,start.date(),cutoff)
                 result["minute_checked"]+=1
                 ref=float(q["昨收"])
+                if not math.isfinite(ref) or ref<=0:
+                    raise ValueError("invalid snapshot reference close")
                 today=(s["close"]/ref-1)*100
                 if first_red(yesterday,today) and s["turn"]:
                     result["signals"].append({"code":code,"name":str(q["名称"]),"yesterday_pct":yesterday,"today_pct":today,**s})
             except Exception as e:
                 result["errors"].append(code+": "+str(e)[:180])
             clock.sleep(.5)
-        result["status"]="partial" if result["errors"] or result["checked"]<len(pool) else "ok"
+        result["status"]="partial"  # snapshot freshness and full coverage not independently verified
         # Quote snapshot has no independently verified per-symbol timestamp; never claim complete coverage.
         result["complete"]=False
     except Exception as e:
@@ -63,5 +75,5 @@ if __name__=="__main__":
     p=Path("data");p.mkdir(exist_ok=True)
     name=result["started"].replace(":","-")+".json"
     (p/name).write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
-    (p/"latest.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
+    (p/("latest.json" if "cutoff" in result else "last_attempt.json")).write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(result,ensure_ascii=False))
