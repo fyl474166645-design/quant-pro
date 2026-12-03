@@ -8,18 +8,18 @@ st.set_page_config(page_title="猎手 QUANT PRO",page_icon="🎯",layout="center
 import html
 
 st.markdown("""<style>
-.stApp {background:#0b1421;color:#e9eff7}
+.stApp {background:#171418;color:#e9eff7}
 .stApp [data-baseweb="tab"] {color:#c7d5e6 !important}
-.stApp [data-baseweb="tab"][aria-selected="true"] {color:#e8b54f !important}
+.stApp [data-baseweb="tab"][aria-selected="true"] {color:#f05260 !important}
 .stApp [data-baseweb="tab"] p,.stApp [role="tab"] span,.stApp [role="tab"] div {color:#c7d5e6 !important}
-.stApp [role="tab"][aria-selected="true"] p,.stApp [role="tab"][aria-selected="true"] span,.stApp [role="tab"][aria-selected="true"] div {color:#e8b54f !important}
+.stApp [role="tab"][aria-selected="true"] p,.stApp [role="tab"][aria-selected="true"] span,.stApp [role="tab"][aria-selected="true"] div {color:#f05260 !important}
 .qgrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
-.qtile {background:#162336;border:1px solid #2b4056;border-radius:12px;padding:12px;min-width:0}
+.qtile {background:#262025;border:1px solid #49343d;border-radius:12px;padding:12px;min-width:0}
 .qlabel {font-size:13px;color:#c7d5e6}
-.qvalue {font-size:clamp(20px,5vw,28px);font-weight:650;color:#e8b54f;line-height:1.35;margin-top:6px}
+.qvalue {font-size:clamp(20px,5vw,28px);font-weight:650;color:#f05260;line-height:1.35;margin-top:6px}
 @media(max-width:600px){.block-container {padding-left:14px;padding-right:14px;padding-top:1.2rem}.stApp [data-baseweb="tab"] {padding-left:8px;padding-right:8px}}
 
-.stApp [data-testid="stButton"] button,.stApp [data-testid="stDownloadButton"] button {background:#20364d !important;color:#f1f5fa !important;border:1px solid #536b83 !important}
+.stApp [data-testid="stButton"] button,.stApp [data-testid="stDownloadButton"] button {background:#40232c !important;color:#f1f5fa !important;border:1px solid #536b83 !important}
 .stApp [data-testid="stButton"] button p {color:#f1f5fa !important}
 .stApp [data-testid="stCaptionContainer"] p {color:#aebed0 !important}
 .stApp [data-testid="stMetricLabel"] p {color:#c7d5e6 !important}
@@ -27,42 +27,42 @@ st.markdown("""<style>
 .stApp [data-testid="stMarkdownContainer"] a {color:#8fc7ff}
 .stApp [data-testid="stExpander"] summary {color:#e9eff7}
 
-[data-testid="stHeader"] {background:#0b1421}
-[data-testid="stMetric"] {background:#162336;border:1px solid #2b4056;border-radius:12px;padding:12px}
-[data-testid="stMetricValue"] {color:#e8b54f}
+[data-testid="stHeader"] {background:#171418}
+[data-testid="stMetric"] {background:#262025;border:1px solid #49343d;border-radius:12px;padding:12px}
+[data-testid="stMetricValue"] {color:#f05260}
 [data-testid="stMetricLabel"],[data-testid="stCaptionContainer"] {color:#adbed0}
-.stApp h1,.stApp h2,.stApp h3 {color:#e8b54f}
+.stApp h1,.stApp h2,.stApp h3 {color:#f05260}
 .block-container {max-width:860px;padding-top:2rem;padding-bottom:3rem}
 /* Compact research terminal, mobile-first */
 .block-container {max-width:1050px;padding-top:1.5rem}
 [data-testid="stVerticalBlock"] {gap:.75rem}
-.qbrand {display:flex;align-items:center;gap:12px;padding:8px 0 14px;border-bottom:1px solid #263449}
-.qmark {display:grid;place-items:center;width:38px;height:38px;border:1px solid #b99a59;border-radius:9px;color:#e8b54f;font-size:24px}
+.qbrand {display:flex;align-items:center;gap:12px;padding:8px 0 14px;border-bottom:1px solid #49343d}
+.qmark {display:grid;place-items:center;width:38px;height:38px;border:1px solid #b63342;border-radius:9px;color:#f05260;font-size:24px}
 .qname {font-size:21px;font-weight:750;letter-spacing:.03em;color:#edf3fb}
 .qsub {font-size:11px;letter-spacing:.12em;color:#aabbd0;margin-top:4px}
 .qtag {margin-left:auto;font-size:10px;color:#b9c7da;border:1px solid #40506a;padding:4px 7px;border-radius:4px;white-space:nowrap}
-.qgrid {gap:0;background:#111e30;border:1px solid #293b52;border-radius:9px;overflow:hidden;margin:4px 0}
+.qgrid {gap:0;background:#211c21;border:1px solid #49343d;border-radius:9px;overflow:hidden;margin:4px 0}
 .qtile {border:0;border-radius:0;background:transparent;padding:12px 14px}
-.qtile:nth-child(odd) {border-right:1px solid #293b52}
-.qtile:nth-child(-n+2) {border-bottom:1px solid #293b52}
+.qtile:nth-child(odd) {border-right:1px solid #49343d}
+.qtile:nth-child(-n+2) {border-bottom:1px solid #49343d}
 .qlabel {font-size:12px;color:#aebfd2}
 .qvalue {font-size:23px;color:#e9eff7;font-variant-numeric:tabular-nums;margin-top:4px}
-.qtile:nth-child(2) .qvalue {color:#e8b54f}
+.qtile:nth-child(2) .qvalue {color:#f05260}
 .qsection {font-size:13px;letter-spacing:.08em;color:#aebfd2;margin:8px 0 2px}
-.qstatus {background:#111e30;border:1px solid #293b52;border-left:3px solid #e8b54f;border-radius:6px;padding:13px 14px}
+.qstatus {background:#211c21;border:1px solid #49343d;border-left:3px solid #f05260;border-radius:6px;padding:13px 14px}
 .qstatus strong {font-size:16px;color:#edf3fb}
 .qstatus p {font-size:12px;line-height:1.6;color:#b0c0d4;margin:6px 0 0}
 .qschedule {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
-.qslot {border:1px solid #293b52;border-radius:6px;padding:9px;text-align:center;background:#111e30}
+.qslot {border:1px solid #49343d;border-radius:6px;padding:9px;text-align:center;background:#211c21}
 .qslot b {font-size:17px;color:#dce8f7;display:block;font-variant-numeric:tabular-nums}
 .qslot span {font-size:10px;color:#aebfd2}
-.stApp [data-testid="stButton"] button {background:#17283e !important;border-color:#354a65 !important;min-height:36px}
+.stApp [data-testid="stButton"] button {background:#40232c !important;border-color:#75404a !important;min-height:36px}
 .stApp [data-testid="stButton"] button p {font-size:13px}
 .stApp [data-testid="stCaptionContainer"],.stApp [data-testid="stCaptionContainer"] p {color:#aebfd2 !important}
 .stApp h2,.stApp h3 {color:#e9eff7}
 @media(max-width:600px){.block-container {padding-top:1.2rem}.qbrand {gap:9px}.qname {font-size:19px}.qtag {font-size:9px}}
 </style>""",unsafe_allow_html=True)
-st.markdown('<div class="qbrand"><div class="qmark">◎</div><div><div class="qname">猎手 QUANT PRO</div><div class="qsub">A股量化研究终端 · V0.3.3</div></div><div class="qtag">研究版</div></div>',unsafe_allow_html=True)
+st.markdown('<div class="qbrand"><div class="qmark">◎</div><div><div class="qname">猎手 QUANT PRO</div><div class="qsub">A股量化研究终端 · V0.3.4</div></div><div class="qtag">研究版</div></div>',unsafe_allow_html=True)
 BASE="https://raw.githubusercontent.com/fyl474166645-design/quant-pro/main/data/"
 def load(name):
     try:
