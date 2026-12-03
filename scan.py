@@ -39,13 +39,27 @@ def scan(replay=False):
         pool=pool.assign(_market=pool["代码"].astype(str).str[:2])
         pool=pool.assign(_rank=pool.groupby("_market").cumcount()).sort_values(["_rank","_market"])
         result["eligible"]=len(pool)
-        limit=int(os.getenv("SCAN_LIMIT","20"))
+        limit=max(1,int(os.getenv("SCAN_LIMIT","60")))
+        result["limit"]=limit
+        result["excluded_by_snapshot"]=result["universe"]-len(pool)
+        result["daily_valid"]=0
+        result["evaluated"]=0
+        result["failed"]=0
+        result["market_counts"]={}
+        # Rotate the bounded sample by cutoff, rather than repeatedly checking the same prefix.
+        offset=0 if replay else ((cutoff.minute-30)//10)*limit
+        result["offset"]=offset
+        if len(pool):
+            offset%=len(pool)
+            pool=pd.concat([pool.iloc[offset:],pool.iloc[:offset]])
         for _,q in pool.head(limit).iterrows():
             if not replay and now()>=cutoff+timedelta(minutes=10):
                 result["errors"].append("scan window expired");break
             symbol=str(q["代码"]).lower().strip()
             code=symbol[-6:]
             result["checked"]+=1
+            market=symbol[:2]
+            result["market_counts"][market]=result["market_counts"].get(market,0)+1
             result.setdefault("sample_symbols",[]).append(symbol)
             try:
                 if not re.fullmatch(r"(sh|sz|bj)\d{6}",symbol):
@@ -58,6 +72,7 @@ def scan(replay=False):
                 if not all(math.isfinite(x) and x>0 for x in (p0,p1)):
                     raise ValueError("invalid daily close")
                 yesterday=(p1/p0-1)*100
+                result["daily_valid"]+=1
                 if yesterday>=0:
                     result["not_yesterday_down"]=result.get("not_yesterday_down",0)+1
                     continue
@@ -74,14 +89,20 @@ def scan(replay=False):
                 if not math.isfinite(ref) or ref<=0:
                     raise ValueError("invalid snapshot reference close")
                 today=(s["close"]/ref-1)*100
+                result["evaluated"]+=1
                 if first_red(yesterday,today) and s["turn"]:
                     result["signals"].append({"code":code,"symbol":symbol,"name":str(q["名称"]),"yesterday_pct":yesterday,"today_pct":today,"observed_at":now().isoformat(),**s})
             except Exception as e:
+                result["failed"]+=1
                 result["errors"].append(code+": "+str(e)[:180])
+                if any(x in str(e).lower() for x in ("429","rate limit","限流","too many requests")):
+                    result["errors"].append("provider rate limit: stopped without retry")
+                    break
             clock.sleep(.5)
         result["status"]="partial"  # snapshot freshness and full coverage not independently verified
         # Quote snapshot has no independently verified per-symbol timestamp; never claim complete coverage.
         result["complete"]=False
+        result["unchecked"]=max(0,result["eligible"]-result["checked"])
     except Exception as e:
         result["errors"].append(str(e)[:500])
     return result
