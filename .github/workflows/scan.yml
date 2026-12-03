@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '30,40,50 6 * * 1-5'
+    - cron: '45 3 * * 1-5'
 permissions:
   contents: read
 concurrency:
@@ -49,7 +50,7 @@ jobs:
           git commit -m "Record real interface probe"
           git push
   scan:
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' && github.event.schedule != '45 3 * * 1-5'
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -63,10 +64,31 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python scan.py
         env:
-          SCAN_LIMIT: '20'
+          SCAN_LIMIT: '30'
       - run: |
           git config user.name 'quant-pro-bot'
           git config user.email 'quant-pro-bot@users.noreply.github.com'
           git add data/
           git commit -m "Record scan status and actual data"
+          git push
+
+  followup:
+    if: github.event_name == 'schedule' && github.event.schedule == '45 3 * * 1-5'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python followup.py
+      - run: |
+          git config user.name 'quant-pro-bot'
+          git config user.email 'quant-pro-bot@users.noreply.github.com'
+          git add data/followup*.json
+          git commit -m "Record next-session observed reference returns"
           git push
