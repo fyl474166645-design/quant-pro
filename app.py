@@ -5,8 +5,8 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 st.set_page_config(page_title="猎手 QUANT PRO",page_icon="🎯",layout="centered")
-st.title("猎手 QUANT PRO")
-st.caption("V0.3.2 · 免费云端研究验证版 · 不执行真实交易")
+import html
+
 st.markdown("""<style>
 .stApp {background:#0b1421;color:#e9eff7}
 .stApp [data-baseweb="tab"] {color:#c7d5e6 !important}
@@ -33,7 +33,36 @@ st.markdown("""<style>
 [data-testid="stMetricLabel"],[data-testid="stCaptionContainer"] {color:#adbed0}
 .stApp h1,.stApp h2,.stApp h3 {color:#e8b54f}
 .block-container {max-width:860px;padding-top:2rem;padding-bottom:3rem}
+/* Compact research terminal, mobile-first */
+.block-container {max-width:1050px;padding-top:1.5rem}
+[data-testid="stVerticalBlock"] {gap:.75rem}
+.qbrand {display:flex;align-items:center;gap:12px;padding:8px 0 14px;border-bottom:1px solid #263449}
+.qmark {display:grid;place-items:center;width:38px;height:38px;border:1px solid #b99a59;border-radius:9px;color:#e8b54f;font-size:24px}
+.qname {font-size:21px;font-weight:750;letter-spacing:.03em;color:#edf3fb}
+.qsub {font-size:11px;letter-spacing:.12em;color:#aabbd0;margin-top:4px}
+.qtag {margin-left:auto;font-size:10px;color:#b9c7da;border:1px solid #40506a;padding:4px 7px;border-radius:4px;white-space:nowrap}
+.qgrid {gap:0;background:#111e30;border:1px solid #293b52;border-radius:9px;overflow:hidden;margin:4px 0}
+.qtile {border:0;border-radius:0;background:transparent;padding:12px 14px}
+.qtile:nth-child(odd) {border-right:1px solid #293b52}
+.qtile:nth-child(-n+2) {border-bottom:1px solid #293b52}
+.qlabel {font-size:12px;color:#aebfd2}
+.qvalue {font-size:23px;color:#e9eff7;font-variant-numeric:tabular-nums;margin-top:4px}
+.qtile:nth-child(2) .qvalue {color:#e8b54f}
+.qsection {font-size:13px;letter-spacing:.08em;color:#aebfd2;margin:8px 0 2px}
+.qstatus {background:#111e30;border:1px solid #293b52;border-left:3px solid #e8b54f;border-radius:6px;padding:13px 14px}
+.qstatus strong {font-size:16px;color:#edf3fb}
+.qstatus p {font-size:12px;line-height:1.6;color:#b0c0d4;margin:6px 0 0}
+.qschedule {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
+.qslot {border:1px solid #293b52;border-radius:6px;padding:9px;text-align:center;background:#111e30}
+.qslot b {font-size:17px;color:#dce8f7;display:block;font-variant-numeric:tabular-nums}
+.qslot span {font-size:10px;color:#aebfd2}
+.stApp [data-testid="stButton"] button {background:#17283e !important;border-color:#354a65 !important;min-height:36px}
+.stApp [data-testid="stButton"] button p {font-size:13px}
+.stApp [data-testid="stCaptionContainer"],.stApp [data-testid="stCaptionContainer"] p {color:#aebfd2 !important}
+.stApp h2,.stApp h3 {color:#e9eff7}
+@media(max-width:600px){.block-container {padding-top:1.2rem}.qbrand {gap:9px}.qname {font-size:19px}.qtag {font-size:9px}}
 </style>""",unsafe_allow_html=True)
+st.markdown('<div class="qbrand"><div class="qmark">◎</div><div><div class="qname">猎手 QUANT PRO</div><div class="qsub">A股量化研究终端 · V0.3.3</div></div><div class="qtag">研究版</div></div>',unsafe_allow_html=True)
 BASE="https://raw.githubusercontent.com/fyl474166645-design/quant-pro/main/data/"
 def load(name):
     try:
@@ -42,17 +71,16 @@ def load(name):
         return response.json()
     except (requests.RequestException,ValueError):
         return None
-if st.button("刷新数据",width="stretch"):
-    st.rerun()
 probe=load("probe.json")
 live=load("latest.json")
 snapshot=next((x for x in (probe or {}).get("checks",[]) if x.get("name")=="sina_market_snapshot"),{})
-import html
-tiles=[("最近行情快照",f"{snapshot['rows']:,} 只" if isinstance(snapshot.get("rows"),int) else "暂无"),("最近候选信号",len(live.get("signals",[])) if live else "暂无"),("单轮扫描上限","60 只"),("扫描状态","有记录" if live else "待生成")]
-st.markdown('<div class="qgrid">'+''.join(f'<div class="qtile"><div class="qlabel">{html.escape(label)}</div><div class="qvalue">{html.escape(str(value))}</div></div>' for label,value in tiles)+'</div>',unsafe_allow_html=True)
-st.caption("北京时间 14:30 / 14:40 / 14:50 计划扫描；免费调度可能延迟。")
-st.caption("快照时间戳尚未独立核实；有限样本研究，不是全市场实时选股或投资建议。")
-tab1,tab2,tab3,tab4=st.tabs(["尾盘信号","历史验证","次日表现","数据健康"])
+today=datetime.now(ZoneInfo("Asia/Shanghai")).date().isoformat()
+is_today=bool(live and str(live.get("cutoff","")).startswith(today))
+tiles=[("最近行情快照",f"{snapshot['rows']:,}" if isinstance(snapshot.get("rows"),int) else "—"),("本日最近候选",len(live.get("signals",[])) if is_today else "—"),("本轮实际检查",live.get("checked","—") if is_today else "—"),("本轮候选覆盖",f"{live.get('checked',0)/live['eligible']:.1%}" if is_today and live.get("eligible") else "—")]
+st.markdown('<div class="qsection">市场概览 / MARKET OVERVIEW</div><div class="qgrid">'+''.join(f'<div class="qtile"><div class="qlabel">{html.escape(label)}</div><div class="qvalue">{html.escape(str(value))}</div></div>' for label,value in tiles)+'</div>',unsafe_allow_html=True)
+if st.button("刷新报告",width="stretch"):
+    st.rerun()
+tab1,tab2,tab3,tab4=st.tabs(["尾盘选股","历史验证","次日跟踪","数据中心"])
 def show_scan(d):
     if not d:
         st.info("尚无可读取的扫描记录。可切换历史验证或数据健康查看已有报告。")
@@ -90,7 +118,10 @@ with tab1:
     d=live
     if d and not str(d.get("cutoff","")).startswith(datetime.now(ZoneInfo("Asia/Shanghai")).date().isoformat()):
         st.warning("显示的是历史扫描记录，不是今日信号。")
-    show_scan(d)
+    if not d:
+        st.markdown('<div class="qstatus"><strong>尚无尾盘扫描报告</strong><p>系统按北京时间计划运行。报告尚未生成不等于没有候选股票。</p></div><div class="qsection">计划扫描节点 / 北京时间</div><div class="qschedule">'+''.join(f'<div class="qslot"><b>{t}</b><span>计划执行</span></div>' for t in ("14:30","14:40","14:50"))+'</div>',unsafe_allow_html=True)
+    else:
+        show_scan(d)
     last=load("last_attempt.json")
     if last: st.caption("最近非有效扫描窗口记录："+str(last.get("started"))+" / "+str(last.get("status")))
 with tab2:
@@ -119,9 +150,11 @@ with tab3:
         else: st.info("本次没有可展示的观察记录。")
         with st.expander("异常"): st.write(d.get("errors",[]))
 with tab4:
-    d=load("probe.json")
+    d=probe
     if d:
         st.write("检测时间",d.get("time"))
         st.dataframe(d.get("checks",[]),hide_index=True,width="stretch")
     else: st.info("尚无接口检测报告")
     st.markdown("[云端实际运行日志](https://github.com/fyl474166645-design/quant-pro/actions)")
+
+st.caption("研究用途 · 不执行真实交易。行情快照时间未独立核实，免费调度可能延迟；当前为有限样本，不是全市场实时选股。")
