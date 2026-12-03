@@ -6,7 +6,16 @@ from zoneinfo import ZoneInfo
 
 st.set_page_config(page_title="猎手 QUANT PRO",page_icon="🎯",layout="centered")
 st.title("猎手 QUANT PRO")
-st.caption("V0.2 · 免费云端研究验证版 · 不执行真实交易")
+st.caption("V0.3 · 免费云端研究验证版 · 不执行真实交易")
+st.markdown("""<style>
+.stApp {background:#0b1421;color:#e9eff7}
+[data-testid="stHeader"] {background:#0b1421}
+[data-testid="stMetric"] {background:#162336;border:1px solid #2b4056;border-radius:12px;padding:12px}
+[data-testid="stMetricValue"] {color:#e8b54f}
+[data-testid="stMetricLabel"],[data-testid="stCaptionContainer"] {color:#adbed0}
+.stApp h1,.stApp h2,.stApp h3 {color:#e8b54f}
+.block-container {max-width:860px;padding-top:2rem;padding-bottom:3rem}
+</style>""",unsafe_allow_html=True)
 BASE="https://raw.githubusercontent.com/fyl474166645-design/quant-pro/main/data/"
 def load(name):
     try:
@@ -15,7 +24,7 @@ def load(name):
         return response.json()
     except (requests.RequestException,ValueError):
         return None
-if st.button("刷新数据",use_container_width=True):
+if st.button("刷新数据",width="stretch"):
     st.rerun()
 st.warning("有限样本验证；行情快照时间戳尚未独立核实。不是实时全市场选股或投资建议。")
 tab1,tab2,tab3,tab4=st.tabs(["尾盘信号","历史验证","次日表现","数据健康"])
@@ -30,10 +39,23 @@ def show_scan(d):
     b.metric("实际检查",d.get("checked",0))
     a.metric("分钟计算成功",d.get("minute_checked",0))
     b.metric("候选信号",len(d.get("signals",[])))
+    if d.get("eligible"):
+        ratio=min(1,d.get("checked",0)/d["eligible"])
+        st.progress(ratio,text=f"本轮候选检查覆盖 {ratio:.1%}（非全市场覆盖）")
+    st.caption(f"日线有效 {d.get('daily_valid','未记录')} · 完整规则计算 {d.get('evaluated','未记录')} · 未检查 {d.get('unchecked','未记录')}")
     if d.get("signals"):
         frame=pd.DataFrame(d["signals"])
-        st.dataframe(frame,hide_index=True,use_container_width=True)
-        st.download_button("导出当前信号 CSV",frame.to_csv(index=False).encode("utf-8-sig"),"signals.csv","text/csv")
+        display=frame.drop(columns=["series"],errors="ignore").rename(columns={"code":"代码","name":"名称","today_pct":"当日涨幅%","yesterday_pct":"昨日涨幅%","close":"信号参考价","observed_at":"观察时间"})
+        st.dataframe(display,hide_index=True,width="stretch")
+        choices={str(i):s for i,s in enumerate(d["signals"])}
+        key=st.selectbox("查看个股信号依据",list(choices),format_func=lambda k: choices[k]["name"]+" "+choices[k]["code"],key="detail_"+str(d.get("mode","legacy")))
+        item=choices[key]
+        st.write("MA5：",item.get("ma_previous2"),"→",item.get("ma_previous"),"→",item.get("ma_now"))
+        if item.get("series"):
+            points=pd.DataFrame(item["series"])
+            points["time"]=pd.to_datetime(points["time"]).dt.strftime("%H:%M")
+            st.line_chart(points.set_index("time")[["close","ma5"]])
+        st.download_button("导出当前信号 CSV",display.to_csv(index=False).encode("utf-8-sig"),"signals.csv","text/csv")
     else:
         st.info("本次未记录到候选信号，不代表全市场无信号。")
     with st.expander("数据异常与抽样范围"):
@@ -67,7 +89,7 @@ with tab3:
             rows.append(row)
         if rows:
             frame=pd.DataFrame(rows)
-            st.dataframe(frame,hide_index=True,use_container_width=True)
+            st.dataframe(frame,hide_index=True,width="stretch")
             st.download_button("导出观察结果 CSV",frame.to_csv(index=False).encode("utf-8-sig"),"followup.csv","text/csv")
         else: st.info("本次没有可展示的观察记录。")
         with st.expander("异常"): st.write(d.get("errors",[]))
@@ -75,6 +97,6 @@ with tab4:
     d=load("probe.json")
     if d:
         st.write("检测时间",d.get("time"))
-        st.dataframe(d.get("checks",[]),hide_index=True,use_container_width=True)
+        st.dataframe(d.get("checks",[]),hide_index=True,width="stretch")
     else: st.info("尚无接口检测报告")
     st.markdown("[云端实际运行日志](https://github.com/fyl474166645-design/quant-pro/actions)")
