@@ -17,26 +17,27 @@ def probe():
             out["checks"].append({"name":name,"status":"error","error":str(e)[:300]})
     def calendar():
         nonlocal day
-        d=pd.to_datetime(ak.tool_trade_date_hist_sina()["trade_date"]).dt.date
+        d=pd.to_datetime(ak.calendar_trade_date_hist_sina()["trade_date"]).dt.date
         day=max(x for x in d if x<now.date())
         return {"last_completed_day":str(day)}
     def quote():
-        q=ak.stock_zh_a_spot_em()
+        q=ak.stock_zh_a_spot()
         if q.empty or not {"代码","涨跌幅","昨收"}.issubset(q.columns): raise ValueError("empty or invalid quote response")
         return {"rows":len(q),"timestamp_verified":False}
     def daily():
         if day is None: raise ValueError("calendar unavailable")
-        d=ak.stock_zh_a_hist(symbol="600519",period="daily",start_date=(day-timedelta(days=15)).strftime("%Y%m%d"),end_date=day.strftime("%Y%m%d"),adjust="")
+        d=ak.stock_zh_a_daily(symbol="sh600519",start_date=(day-timedelta(days=15)).strftime("%Y%m%d"),end_date=day.strftime("%Y%m%d"),adjust="").rename(columns={"date":"日期"})
         if d.empty or pd.to_datetime(d["日期"]).dt.date.max()!=day: raise ValueError("daily data stale or missing")
         return {"rows":len(d),"last_day":str(day)}
     def minute():
         if day is None: raise ValueError("calendar unavailable")
         cutoff=pd.Timestamp(str(day)+" 14:30")
-        b=ak.stock_zh_a_hist_min_em(symbol="600519",period="5",start_date=str(day)+" 09:30:00",end_date=str(day)+" 15:00:00",adjust="")
+        b=ak.stock_zh_a_minute(symbol="sh600519",period="5",adjust="").rename(columns={"day":"时间","close":"收盘"})
+        b=b[pd.to_datetime(b["时间"]).dt.date==day]
         s=signal(b,day,cutoff)
         return {"rows":len(b),"day":str(day),"cutoff":str(cutoff),"calculation_verified_on_returned_bars":True}
     day=None
-    for name,fn in [("calendar",calendar),("market_snapshot",quote),("daily_600519",daily),("minute_600519",minute)]: check(name,fn)
+    for name,fn in [("calendar",calendar),("sina_market_snapshot",quote),("sina_daily_600519",daily),("sina_minute_600519",minute)]: check(name,fn)
     return out
 
 if __name__=="__main__":
