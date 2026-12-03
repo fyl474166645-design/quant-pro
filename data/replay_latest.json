@@ -1,20 +1,34 @@
 {
-  "started": "2026-12-03T12:24:49.321774",
+  "started": "2026-12-03T13:15:58.694108",
   "source": "AKShare / Sina",
   "status": "partial",
   "signals": [],
   "errors": [
-    "920000: missing or unexpected 5-minute bars"
+    "920000: missing or unexpected 5-minute bars",
+    "000006: HTTPSConnectionPool(host='stock.finance.sina.com.cn', port=443): Read timed out. (read timeout=10)",
+    "920005: HTTPSConnectionPool(host='stock.finance.sina.com.cn', port=443): Read timed out. (read timeout=10)",
+    "920006: HTTPSConnectionPool(host='stock.finance.sina.com.cn', port=443): Read timed out. (read timeout=10)"
   ],
   "universe": 5582,
-  "checked": 10,
+  "checked": 18,
   "eligible": 5582,
-  "minute_checked": 5,
+  "minute_checked": 6,
   "complete": false,
   "mode": "historical_sample",
   "cutoff": "2026-12-02T14:30:00",
   "snapshot_timestamp_verified": false,
   "sample_note": "current listing names used only for limited interface verification; not unbiased historical backtest",
+  "limit": 18,
+  "excluded_by_snapshot": 0,
+  "daily_valid": 15,
+  "evaluated": 6,
+  "failed": 4,
+  "market_counts": {
+    "bj": 6,
+    "sh": 6,
+    "sz": 6
+  },
+  "offset": 0,
   "sample_symbols": [
     "bj920000",
     "sh600000",
@@ -25,8 +39,17 @@
     "bj920002",
     "sh600006",
     "sz000006",
-    "bj920003"
+    "bj920003",
+    "sh600007",
+    "sz000007",
+    "bj920005",
+    "sh600008",
+    "sz000008",
+    "bj920006",
+    "sh600009",
+    "sz000009"
   ],
-  "not_yesterday_down": 4,
-  "finished": "2026-12-03T12:25:56.219892"
+  "not_yesterday_down": 8,
+  "unchecked": 5564,
+  "finished": "2026-12-03T13:18:18.646293"
 }
