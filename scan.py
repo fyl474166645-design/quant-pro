@@ -8,17 +8,21 @@ from strategy import signal,first_red
 
 TZ=ZoneInfo("Asia/Shanghai")
 def now(): return datetime.now(TZ).replace(tzinfo=None)
-def scan():
+def scan(replay=False):
     start=now()
     result={"started":start.isoformat(),"source":"AKShare / Sina","status":"error","signals":[],"errors":[],"universe":0,"checked":0,"eligible":0,"minute_checked":0,"complete":False}
     try:
         cal=ak.calendar_trade_date_hist_sina()
         days=sorted(pd.to_datetime(cal["trade_date"]).dt.date.unique())
-        if start.date() not in days:
+        day=max(x for x in days if x<start.date()) if replay else start.date()
+        result["mode"]="historical_sample" if replay else "live_attempt"
+        if day not in days:
             result["status"]="non_trading_day";return result
-        idx=days.index(start.date())
+        idx=days.index(day)
         prev,prev2=days[idx-1],days[idx-2]
         cutoff=start.replace(second=0,microsecond=0,minute=start.minute//10*10)
+        if replay:
+            cutoff=datetime.combine(day,time(14,30))
         if cutoff.time() not in [time(14,30),time(14,40),time(14,50)]:
             result["status"]="outside_window";return result
         result["cutoff"]=cutoff.isoformat()
@@ -27,12 +31,14 @@ def scan():
         if quotes.empty or not {"代码","名称","涨跌幅","昨收"}.issubset(quotes.columns):
             raise ValueError("invalid snapshot schema")
         result["universe"]=len(quotes)
-        pool=quotes[pd.to_numeric(quotes["涨跌幅"],errors="coerce")>0].copy()
+        pool=quotes.copy() if replay else quotes[pd.to_numeric(quotes["涨跌幅"],errors="coerce")>0].copy()
+        if replay:
+            result["sample_note"]="current listing names used only for limited interface verification; not unbiased historical backtest"
         pool=pool.sort_values("代码")
         result["eligible"]=len(pool)
         limit=int(os.getenv("SCAN_LIMIT","20"))
         for _,q in pool.head(limit).iterrows():
-            if now()>=cutoff+timedelta(minutes=10):
+            if not replay and now()>=cutoff+timedelta(minutes=10):
                 result["errors"].append("scan window expired");break
             symbol=str(q["代码"]).lower().strip()
             code=symbol[-6:]
@@ -50,10 +56,15 @@ def scan():
                 yesterday=(p1/p0-1)*100
                 if yesterday>=0: continue
                 bars=ak.stock_zh_a_hist_min_sina(symbol=symbol,period="5",adjust="").rename(columns={"day":"时间","close":"收盘"})
-                bars=bars[pd.to_datetime(bars["时间"]).dt.date==start.date()]
-                s=signal(bars,start.date(),cutoff)
+                bars=bars[pd.to_datetime(bars["时间"]).dt.date==day]
+                s=signal(bars,day,cutoff)
                 result["minute_checked"]+=1
                 ref=float(q["昨收"])
+                if replay:
+                    raw=ak.stock_zh_a_hist_sina(symbol=symbol,start_date=prev.strftime("%Y%m%d"),end_date=prev.strftime("%Y%m%d"),adjust="")
+                    if len(raw)!=1 or pd.to_datetime(raw["date"]).dt.date.iloc[0]!=prev:
+                        raise ValueError("historical reference unavailable")
+                    ref=float(raw["close"].iloc[0])
                 if not math.isfinite(ref) or ref<=0:
                     raise ValueError("invalid snapshot reference close")
                 today=(s["close"]/ref-1)*100
@@ -70,10 +81,11 @@ def scan():
     return result
 
 if __name__=="__main__":
-    result=scan()
+    replay=os.getenv("REPLAY","0")=="1"
+    result=scan(replay=replay)
     result["finished"]=now().isoformat()
     p=Path("data");p.mkdir(exist_ok=True)
-    name=result["started"].replace(":","-")+".json"
+    name=("replay-" if replay else "")+result["started"].replace(":","-")+".json"
     (p/name).write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
-    (p/("latest.json" if "cutoff" in result else "last_attempt.json")).write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
+    (p/("replay_latest.json" if replay else "latest.json" if "cutoff" in result else "last_attempt.json")).write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(result,ensure_ascii=False))
