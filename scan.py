@@ -34,7 +34,10 @@ def scan(replay=False):
         pool=quotes.copy() if replay else quotes[pd.to_numeric(quotes["涨跌幅"],errors="coerce")>0].copy()
         if replay:
             result["sample_note"]="current listing names used only for limited interface verification; not unbiased historical backtest"
-        pool=pool.sort_values("代码")
+        pool=pool.drop_duplicates("代码").sort_values("代码")
+        # Round-robin across exchange groups, not just the first alphabetic market.
+        pool=pool.assign(_market=pool["代码"].astype(str).str[:2])
+        pool=pool.assign(_rank=pool.groupby("_market").cumcount()).sort_values(["_rank","_market"])
         result["eligible"]=len(pool)
         limit=int(os.getenv("SCAN_LIMIT","20"))
         for _,q in pool.head(limit).iterrows():
@@ -43,6 +46,7 @@ def scan(replay=False):
             symbol=str(q["代码"]).lower().strip()
             code=symbol[-6:]
             result["checked"]+=1
+            result.setdefault("sample_symbols",[]).append(symbol)
             try:
                 if not re.fullmatch(r"(sh|sz|bj)\d{6}",symbol):
                     raise ValueError("unsupported symbol: "+symbol)
@@ -54,7 +58,9 @@ def scan(replay=False):
                 if not all(math.isfinite(x) and x>0 for x in (p0,p1)):
                     raise ValueError("invalid daily close")
                 yesterday=(p1/p0-1)*100
-                if yesterday>=0: continue
+                if yesterday>=0:
+                    result["not_yesterday_down"]=result.get("not_yesterday_down",0)+1
+                    continue
                 bars=ak.stock_zh_a_hist_min_sina(symbol=symbol,period="5",adjust="").rename(columns={"day":"时间","close":"收盘"})
                 bars=bars[pd.to_datetime(bars["时间"]).dt.date==day]
                 s=signal(bars,day,cutoff)
@@ -69,7 +75,7 @@ def scan(replay=False):
                     raise ValueError("invalid snapshot reference close")
                 today=(s["close"]/ref-1)*100
                 if first_red(yesterday,today) and s["turn"]:
-                    result["signals"].append({"code":code,"name":str(q["名称"]),"yesterday_pct":yesterday,"today_pct":today,**s})
+                    result["signals"].append({"code":code,"symbol":symbol,"name":str(q["名称"]),"yesterday_pct":yesterday,"today_pct":today,"observed_at":now().isoformat(),**s})
             except Exception as e:
                 result["errors"].append(code+": "+str(e)[:180])
             clock.sleep(.5)
