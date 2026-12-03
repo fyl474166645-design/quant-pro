@@ -3,7 +3,19 @@ import requests
 st.set_page_config(page_title="猎手 QUANT PRO",page_icon="🎯",layout="centered")
 st.title("猎手 QUANT PRO")
 st.caption("V0.1 免费行情验证 · 非实盘交易")
-url="https://raw.githubusercontent.com/fyl474166645-design/quant-pro/main/data/latest.json"
+BASE="https://raw.githubusercontent.com/fyl474166645-design/quant-pro/main/data/"
+if st.button("刷新数据"):
+    st.rerun()
+with st.expander("真实行情接口检测",expanded=True):
+    try:
+        p=requests.get(BASE+"probe.json",timeout=15)
+        p.raise_for_status()
+        report=p.json()
+        st.write("检测时间（北京时间）",report["time"])
+        st.dataframe(report["checks"],hide_index=True,use_container_width=True)
+    except Exception:
+        st.info("尚未取得行情接口检测报告")
+url=BASE+"latest.json"
 try:
     r=requests.get(url,timeout=15,headers={"Cache-Control":"no-cache"})
     r.raise_for_status()
