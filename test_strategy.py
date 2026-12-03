@@ -23,3 +23,16 @@ def test_turn_and_future():
     b.loc[b["时间"]>cutoff,"收盘"]=999
     assert signal(b,day,cutoff)==a
     with pytest.raises(ValueError): signal(b.drop(index=0),day,cutoff)
+
+def test_asof_invalid_future_and_finite():
+    day=pd.Timestamp("2026-12-03").date()
+    cutoff=pd.Timestamp("2026-12-03 14:30")
+    t=pd.date_range("2026-12-03 09:35","2026-12-03 11:30",freq="5min").append(pd.date_range("2026-12-03 13:05","2026-12-03 15:00",freq="5min"))
+    b=pd.DataFrame({"时间":t,"收盘":10.0})
+    expected=signal(b,day,cutoff)
+    b.loc[b["时间"]>cutoff,"收盘"]=float("inf")
+    assert signal(b,day,cutoff)==expected
+    assert expected["series"][-1]["time"]==cutoff.isoformat()
+    assert expected["series"][-1]["ma5"]==10
+    b.loc[b["时间"]==cutoff,"收盘"]=float("inf")
+    with pytest.raises(ValueError): signal(b,day,cutoff)
