@@ -1,0 +1,21 @@
+{
+  "started": "2026-12-03T12:05:32.240446",
+  "source": "AKShare / Sina",
+  "status": "partial",
+  "signals": [],
+  "errors": [
+    "920000: missing or unexpected 5-minute bars",
+    "920008: missing or unexpected 5-minute bars",
+    "920009: missing or unexpected 5-minute bars"
+  ],
+  "universe": 5582,
+  "checked": 10,
+  "eligible": 5582,
+  "minute_checked": 6,
+  "complete": false,
+  "mode": "historical_sample",
+  "cutoff": "2026-12-02T14:30:00",
+  "snapshot_timestamp_verified": false,
+  "sample_note": "current listing names used only for limited interface verification; not unbiased historical backtest",
+  "finished": "2026-12-03T12:06:49.920635"
+}
