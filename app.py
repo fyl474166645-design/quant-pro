@@ -6,12 +6,19 @@ from zoneinfo import ZoneInfo
 
 st.set_page_config(page_title="猎手 QUANT PRO",page_icon="🎯",layout="centered")
 st.title("猎手 QUANT PRO")
-st.caption("V0.3 · 免费云端研究验证版 · 不执行真实交易")
+st.caption("V0.3.2 · 免费云端研究验证版 · 不执行真实交易")
 st.markdown("""<style>
 .stApp {background:#0b1421;color:#e9eff7}
 .stApp [data-baseweb="tab"] {color:#c7d5e6 !important}
 .stApp [data-baseweb="tab"][aria-selected="true"] {color:#e8b54f !important}
-.stApp [data-baseweb="tab"] p {color:inherit !important}
+.stApp [data-baseweb="tab"] p,.stApp [role="tab"] span,.stApp [role="tab"] div {color:#c7d5e6 !important}
+.stApp [role="tab"][aria-selected="true"] p,.stApp [role="tab"][aria-selected="true"] span,.stApp [role="tab"][aria-selected="true"] div {color:#e8b54f !important}
+.qgrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+.qtile {background:#162336;border:1px solid #2b4056;border-radius:12px;padding:12px;min-width:0}
+.qlabel {font-size:13px;color:#c7d5e6}
+.qvalue {font-size:clamp(20px,5vw,28px);font-weight:650;color:#e8b54f;line-height:1.35;margin-top:6px}
+@media(max-width:600px){.block-container {padding-left:14px;padding-right:14px;padding-top:1.2rem}.stApp [data-baseweb="tab"] {padding-left:8px;padding-right:8px}}
+
 .stApp [data-testid="stButton"] button,.stApp [data-testid="stDownloadButton"] button {background:#20364d !important;color:#f1f5fa !important;border:1px solid #536b83 !important}
 .stApp [data-testid="stButton"] button p {color:#f1f5fa !important}
 .stApp [data-testid="stCaptionContainer"] p {color:#aebed0 !important}
@@ -40,11 +47,9 @@ if st.button("刷新数据",width="stretch"):
 probe=load("probe.json")
 live=load("latest.json")
 snapshot=next((x for x in (probe or {}).get("checks",[]) if x.get("name")=="sina_market_snapshot"),{})
-a,b=st.columns(2)
-a.metric("最近行情快照",f"{snapshot['rows']:,} 只" if "rows" in snapshot else "暂无")
-b.metric("单轮扫描上限","60 只")
-a.metric("最近候选信号",len(live.get("signals",[])) if live else "暂无")
-b.metric("扫描状态", "有记录" if live else "待生成")
+import html
+tiles=[("最近行情快照",f"{snapshot['rows']:,} 只" if isinstance(snapshot.get("rows"),int) else "暂无"),("最近候选信号",len(live.get("signals",[])) if live else "暂无"),("单轮扫描上限","60 只"),("扫描状态","有记录" if live else "待生成")]
+st.markdown('<div class="qgrid">'+''.join(f'<div class="qtile"><div class="qlabel">{html.escape(label)}</div><div class="qvalue">{html.escape(str(value))}</div></div>' for label,value in tiles)+'</div>',unsafe_allow_html=True)
 st.caption("北京时间 14:30 / 14:40 / 14:50 计划扫描；免费调度可能延迟。")
 st.caption("快照时间戳尚未独立核实；有限样本研究，不是全市场实时选股或投资建议。")
 tab1,tab2,tab3,tab4=st.tabs(["尾盘信号","历史验证","次日表现","数据健康"])
