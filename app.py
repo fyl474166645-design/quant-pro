@@ -64,24 +64,27 @@ st.markdown("""<style>
 .stApp h2,.stApp h3 {color:#e9eff7}
 @media(max-width:600px){.block-container {padding-top:1.2rem}.qbrand {gap:9px}.qname {font-size:19px}.qtag {font-size:9px}}
 </style>""",unsafe_allow_html=True)
-st.markdown('<div class="qbrand"><div class="qmark">◎</div><div><div class="qname">猎手 QUANT PRO</div><div class="qsub">A股量化研究终端 · V0.3.5</div></div><div class="qtag">研究版</div></div>',unsafe_allow_html=True)
+st.markdown('<div class="qbrand"><div class="qmark">◎</div><div><div class="qname">猎手 QUANT PRO</div><div class="qsub">A股量化研究终端 · V0.3.6</div></div><div class="qtag">研究版</div></div>',unsafe_allow_html=True)
 BASE="https://raw.githubusercontent.com/fyl474166645-design/quant-pro/main/data/"
 def load(name):
-    try:
-        local=Path(__file__).resolve().parent / "data" / name
-        if local.is_file():
-            value=json.loads(local.read_text(encoding="utf-8"))
-            if isinstance(value,dict):
-                return value
-    except (OSError,ValueError):
-        pass
+    # Prefer the latest published report; local checkout is only a fallback.
     try:
         response=requests.get(BASE+name,timeout=5,params={"t":int(datetime.now().timestamp())})
         response.raise_for_status()
         value=response.json()
-        return value if isinstance(value,dict) else None
+        if isinstance(value,dict):
+            return value
     except (requests.RequestException,ValueError):
-        return None
+        pass
+    try:
+        local=Path(__file__).resolve().parent / "data" / name
+        value=json.loads(local.read_text(encoding="utf-8"))
+        if isinstance(value,dict):
+            st.caption("远程报告暂不可读取，显示部署时保存的本地报告："+name)
+            return value
+    except (OSError,ValueError):
+        pass
+    return None
 probe=load("probe.json")
 live=load("latest.json")
 snapshot=next((x for x in (probe or {}).get("checks",[]) if x.get("name")=="sina_market_snapshot"),{})
@@ -97,6 +100,10 @@ def show_scan(d):
         st.info("尚无可读取的扫描记录。可切换历史验证或数据健康查看已有报告。")
         return
     st.write("扫描状态",d.get("status","未知"))
+    if not d.get("snapshot_timestamp_verified"):
+        st.warning("行情快照时间未经独立验证；不可视为完整实时全市场结果。")
+    if d.get("universe"):
+        st.caption(f"全市场检查覆盖率 {d.get('checked',0)/d['universe']:.2%}；异常 {len(d.get('errors',[]))} 项")
     st.caption("实际采集："+str(d.get("started","未知"))+"；信号截止："+str(d.get("cutoff","未计算")))
     a,b=st.columns(2)
     a.metric("行情快照股票数",d.get("universe",0))
