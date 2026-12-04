@@ -1,29 +1,29 @@
 {
-  "time": "2026-12-03T13:15:10.080276",
+  "time": "2026-12-04T18:27:07.525977",
   "checks": [
     {
       "name": "calendar",
       "status": "ok",
-      "last_completed_day": "2026-12-02"
+      "last_completed_day": "2026-12-03"
     },
     {
       "name": "sina_market_snapshot",
       "status": "ok",
-      "rows": 5582,
+      "rows": 5581,
       "timestamp_verified": false
     },
     {
       "name": "sina_daily_600519",
       "status": "ok",
       "rows": 12,
-      "last_day": "2026-12-02"
+      "last_day": "2026-12-03"
     },
     {
       "name": "sina_minute_600519",
       "status": "ok",
       "rows": 48,
-      "day": "2026-12-02",
-      "cutoff": "2026-12-02 14:30:00",
+      "day": "2026-12-03",
+      "cutoff": "2026-12-03 14:30:00",
       "calculation_verified_on_returned_bars": true
     }
   ]
