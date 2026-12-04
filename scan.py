@@ -27,11 +27,15 @@ def scan(replay=False):
             result["status"]="outside_window";return result
         result["cutoff"]=cutoff.isoformat()
         result["snapshot_timestamp_verified"]=False
+        result["bar_cutoff_validation"]="strategy.signal requires exact completed bar timestamps for every evaluated symbol"
+        result["snapshot_requested_at"]=now().isoformat()
         quotes=ak.stock_zh_a_spot_sina()
         if quotes.empty or not {"代码","名称","涨跌幅","昨收"}.issubset(quotes.columns):
             raise ValueError("invalid snapshot schema")
+        result["snapshot_received_at"]=now().isoformat()
         result["universe"]=len(quotes)
-        pool=quotes.copy() if replay else quotes[pd.to_numeric(quotes["涨跌幅"],errors="coerce")>0].copy()
+        pool=quotes.copy()
+        result["prefilter_note"]="No exclusion by untimestamped spot percentage; evaluate historical daily and cutoff bars instead."
         if replay:
             result["sample_note"]="current listing names used only for limited interface verification; not unbiased historical backtest"
         pool=pool.drop_duplicates("代码").sort_values("代码")
@@ -39,15 +43,17 @@ def scan(replay=False):
         pool=pool.assign(_market=pool["代码"].astype(str).str[:2])
         pool=pool.assign(_rank=pool.groupby("_market").cumcount()).sort_values(["_rank","_market"])
         result["eligible"]=len(pool)
-        limit=max(1,int(os.getenv("SCAN_LIMIT","60")))
+        configured=int(os.getenv("SCAN_LIMIT","18" if replay else "0"))
+        limit=len(pool) if configured==0 else max(1,configured)
         result["limit"]=limit
-        result["excluded_by_snapshot"]=result["universe"]-len(pool)
+        result["duplicate_rows_removed"]=result["universe"]-len(pool)
+        result["excluded_by_snapshot"]=0
         result["daily_valid"]=0
         result["evaluated"]=0
         result["failed"]=0
         result["market_counts"]={}
         # Rotate the bounded sample by cutoff, rather than repeatedly checking the same prefix.
-        offset=0 if replay else ((cutoff.minute-30)//10)*limit
+        offset=0 if replay else ((cutoff.minute-30)//10)*min(limit,60)
         result["offset"]=offset
         if len(pool):
             offset%=len(pool)
@@ -103,6 +109,9 @@ def scan(replay=False):
         # Quote snapshot has no independently verified per-symbol timestamp; never claim complete coverage.
         result["complete"]=False
         result["unchecked"]=max(0,result["eligible"]-result["checked"])
+        result["coverage_ratio"]=result["checked"]/result["universe"] if result["universe"] else 0
+        result["resolved"]=result["evaluated"]+result.get("not_yesterday_down",0)
+        result["unresolved"]=max(0,result["eligible"]-result["resolved"])
     except Exception as e:
         result["errors"].append(str(e)[:500])
     return result
