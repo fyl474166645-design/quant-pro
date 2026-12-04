@@ -1,5 +1,5 @@
 {
-  "started": "2026-12-04T18:31:05.760509",
+  "started": "2026-12-04T21:10:08.439719",
   "source": "AKShare / Sina",
   "status": "partial",
   "signals": [],
@@ -12,8 +12,13 @@
   "mode": "historical_sample",
   "cutoff": "2026-12-03T14:30:00",
   "snapshot_timestamp_verified": false,
+  "bar_cutoff_validation": "strategy.signal requires exact completed bar timestamps for every evaluated symbol",
+  "snapshot_requested_at": "2026-12-04T21:10:08.711247",
+  "snapshot_received_at": "2026-12-04T21:10:48.411043",
+  "prefilter_note": "No exclusion by untimestamped spot percentage; evaluate historical daily and cutoff bars instead.",
   "sample_note": "current listing names used only for limited interface verification; not unbiased historical backtest",
   "limit": 18,
+  "duplicate_rows_removed": 0,
   "excluded_by_snapshot": 0,
   "daily_valid": 18,
   "evaluated": 8,
@@ -46,5 +51,8 @@
   ],
   "not_yesterday_down": 10,
   "unchecked": 5563,
-  "finished": "2026-12-04T18:32:42.253695"
+  "coverage_ratio": 0.003225228453682136,
+  "resolved": 18,
+  "unresolved": 5563,
+  "finished": "2026-12-04T21:11:59.575413"
 }
