@@ -6,6 +6,8 @@ from zoneinfo import ZoneInfo
 
 st.set_page_config(page_title="猎手 QUANT PRO",page_icon="🎯",layout="centered")
 import html
+import json
+from pathlib import Path
 
 st.markdown("""<style>
 .stApp {background:#171418;color:#e9eff7}
@@ -62,13 +64,22 @@ st.markdown("""<style>
 .stApp h2,.stApp h3 {color:#e9eff7}
 @media(max-width:600px){.block-container {padding-top:1.2rem}.qbrand {gap:9px}.qname {font-size:19px}.qtag {font-size:9px}}
 </style>""",unsafe_allow_html=True)
-st.markdown('<div class="qbrand"><div class="qmark">◎</div><div><div class="qname">猎手 QUANT PRO</div><div class="qsub">A股量化研究终端 · V0.3.4</div></div><div class="qtag">研究版</div></div>',unsafe_allow_html=True)
+st.markdown('<div class="qbrand"><div class="qmark">◎</div><div><div class="qname">猎手 QUANT PRO</div><div class="qsub">A股量化研究终端 · V0.3.5</div></div><div class="qtag">研究版</div></div>',unsafe_allow_html=True)
 BASE="https://raw.githubusercontent.com/fyl474166645-design/quant-pro/main/data/"
 def load(name):
     try:
-        response=requests.get(BASE+name,timeout=15,params={"t":int(datetime.now().timestamp())})
+        local=Path(__file__).resolve().parent / "data" / name
+        if local.is_file():
+            value=json.loads(local.read_text(encoding="utf-8"))
+            if isinstance(value,dict):
+                return value
+    except (OSError,ValueError):
+        pass
+    try:
+        response=requests.get(BASE+name,timeout=5,params={"t":int(datetime.now().timestamp())})
         response.raise_for_status()
-        return response.json()
+        value=response.json()
+        return value if isinstance(value,dict) else None
     except (requests.RequestException,ValueError):
         return None
 probe=load("probe.json")
@@ -78,7 +89,7 @@ today=datetime.now(ZoneInfo("Asia/Shanghai")).date().isoformat()
 is_today=bool(live and str(live.get("cutoff","")).startswith(today))
 tiles=[("最近行情快照",f"{snapshot['rows']:,}" if isinstance(snapshot.get("rows"),int) else "—"),("本日最近候选",len(live.get("signals",[])) if is_today else "—"),("本轮实际检查",live.get("checked","—") if is_today else "—"),("本轮候选覆盖",f"{live.get('checked',0)/live['eligible']:.1%}" if is_today and live.get("eligible") else "—")]
 st.markdown('<div class="qsection">市场概览 / MARKET OVERVIEW</div><div class="qgrid">'+''.join(f'<div class="qtile"><div class="qlabel">{html.escape(label)}</div><div class="qvalue">{html.escape(str(value))}</div></div>' for label,value in tiles)+'</div>',unsafe_allow_html=True)
-if st.button("刷新报告",width="stretch"):
+if st.button("刷新报告",use_container_width=True):
     st.rerun()
 tab1,tab2,tab3,tab4=st.tabs(["尾盘选股","历史验证","次日跟踪","数据中心"])
 def show_scan(d):
@@ -99,7 +110,7 @@ def show_scan(d):
     if d.get("signals"):
         frame=pd.DataFrame(d["signals"])
         display=frame.drop(columns=["series"],errors="ignore").rename(columns={"code":"代码","name":"名称","today_pct":"当日涨幅%","yesterday_pct":"昨日涨幅%","close":"信号参考价","observed_at":"观察时间"})
-        st.dataframe(display,hide_index=True,width="stretch")
+        st.dataframe(display,hide_index=True,use_container_width=True)
         choices={str(i):s for i,s in enumerate(d["signals"])}
         key=st.selectbox("查看个股信号依据",list(choices),format_func=lambda k: choices[k]["name"]+" "+choices[k]["code"],key="detail_"+str(d.get("mode","legacy")))
         item=choices[key]
@@ -145,7 +156,7 @@ with tab3:
             rows.append(row)
         if rows:
             frame=pd.DataFrame(rows)
-            st.dataframe(frame,hide_index=True,width="stretch")
+            st.dataframe(frame,hide_index=True,use_container_width=True)
             st.download_button("导出观察结果 CSV",frame.to_csv(index=False).encode("utf-8-sig"),"followup.csv","text/csv")
         else: st.info("本次没有可展示的观察记录。")
         with st.expander("异常"): st.write(d.get("errors",[]))
@@ -153,7 +164,7 @@ with tab4:
     d=probe
     if d:
         st.write("检测时间",d.get("time"))
-        st.dataframe(d.get("checks",[]),hide_index=True,width="stretch")
+        st.dataframe(d.get("checks",[]),hide_index=True,use_container_width=True)
     else: st.info("尚无接口检测报告")
     st.markdown("[云端实际运行日志](https://github.com/fyl474166645-design/quant-pro/actions)")
 
