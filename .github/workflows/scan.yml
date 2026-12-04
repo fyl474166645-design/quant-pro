@@ -61,7 +61,7 @@ jobs:
     if: github.event_name == 'schedule' && github.event.schedule != '45 3 * * 1-5'
     needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
@@ -72,7 +72,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python scan.py
         env:
-          SCAN_LIMIT: '60'
+          SCAN_LIMIT: '0'
       - run: |
           git config user.name 'quant-pro-bot'
           git config user.email 'quant-pro-bot@users.noreply.github.com'
