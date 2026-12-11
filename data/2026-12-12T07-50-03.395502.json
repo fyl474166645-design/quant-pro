@@ -1,0 +1,14 @@
+{
+  "started": "2026-12-12T07:50:03.395502",
+  "source": "AKShare / Sina",
+  "status": "non_trading_day",
+  "signals": [],
+  "errors": [],
+  "universe": 0,
+  "checked": 0,
+  "eligible": 0,
+  "minute_checked": 0,
+  "complete": false,
+  "mode": "live_attempt",
+  "finished": "2026-12-12T07:50:04.244875"
+}
