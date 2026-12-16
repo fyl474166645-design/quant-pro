@@ -1,8 +1,9 @@
 {
-  "time": "2026-12-16T07:49:03.002667",
+  "time": "2026-12-16T22:51:23.168334",
   "source": "AKShare / Sina",
   "type": "signal_reference_return_not_trade",
   "rows": [],
   "errors": [],
-  "status": "outside_window"
+  "signal_count": 0,
+  "status": "no_signals"
 }
