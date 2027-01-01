@@ -1,7 +1,7 @@
 {
-  "started": "2026-12-31T22:48:25.678041",
+  "started": "2027-01-01T23:14:47.193732",
   "source": "AKShare / Sina",
-  "status": "outside_window",
+  "status": "non_trading_day",
   "signals": [],
   "errors": [],
   "universe": 0,
@@ -10,5 +10,5 @@
   "minute_checked": 0,
   "complete": false,
   "mode": "live_attempt",
-  "finished": "2026-12-31T22:48:26.452981"
+  "finished": "2027-01-01T23:14:49.573802"
 }
